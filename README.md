@@ -1,0 +1,46 @@
+# wi notepad
+
+켜자마자 빈 창에 글을 쓰고, 서식 없는 텍스트 파일로 저장하는 맥용 메모장. macOS 15 이상.
+
+- 이전 메모를 불러오지 않고, `⌘S`를 눌러야만 저장한다
+- 옛 한글 파일(CP949)을 열 수 있고, 기존 파일의 인코딩과 줄바꿈을 유지한다
+- 백틱 세 개로 감싼 코드 블록을 언어에 맞게 색칠한다(화면에만)
+
+## 단축키
+
+| 키 | 동작 |
+|---|---|
+| `⌘N` / `⌘O` | 새 메모 / 열기 |
+| `⌘S` / `⇧⌘S` | 저장 / 다른 이름으로 저장 |
+| `⌘F` / `⌥⌘F` | 찾기 / 찾기 및 바꾸기 |
+| `⌘T` | 글꼴 바꾸기 |
+| `⌘+` / `⌘-` / `⌘0` | 글자 크게 / 작게 / 기본 크기 |
+
+## 코드 블록 언어
+
+Java, Kotlin, JavaScript, TypeScript, SQL, Python, Bash, JSON, HTML, CSS, Swift, Rust, Go, C, C++, C#.
+언어를 적지 않으면 문자열과 숫자만 구분한다.
+
+## 구조
+
+화면 → 유즈케이스 → 도메인 한쪽으로만 의존한다([결정 기록](docs/adr/0001-use-cases-without-appkit.md)).
+
+- `App/`: 창, 메뉴, 설정 저장 (AppKit)
+- `NotepadCore/`: 유즈케이스와 도메인. AppKit을 쓰지 않는다
+
+새 언어는 `LexicalRules+Languages.swift`에 규칙을 만들고 `Language.swift`에 이름을 추가한다.
+새 기능은 `UseCases/`에 타입을 만들고 `App/`에서 호출한다.
+
+## 테스트와 빌드
+
+```bash
+(cd NotepadCore && swift test)
+```
+
+```bash
+xcodebuild -project wi-notepad.xcodeproj -scheme wi-notepad -configuration Release -derivedDataPath build build
+```
+
+앱은 `build/Build/Products/Release/wi notepad.app`에 생긴다. 설치하려면 응용 프로그램 폴더로 복사한다.
+
+아이콘을 바꾸려면 `tools/make-icon.swift`를 고치고 `swift tools/make-icon.swift`를 실행한다.
