@@ -21,9 +21,12 @@ final class MemoDocument: NSDocument {
 
     /// 내용이 없는 새 메모는 저장할지 묻지 않고 닫는다.
     override var isDocumentEdited: Bool {
-        if fileURL == nil, textStorage.length == 0 { return false }
+        if isUntouched { return false }
         return super.isDocumentEdited
     }
+
+    /// 파일도 없고 내용도 없는 새 메모인지
+    var isUntouched: Bool { fileURL == nil && textStorage.length == 0 }
 
     override func makeWindowControllers() {
         addWindowController(MemoWindowController(document: self))

@@ -66,6 +66,8 @@ final class MainMenu {
         enlargeWithoutShift.isHidden = true
         enlargeWithoutShift.allowsKeyEquivalentWhenHidden = true
         return menu("보기", [
+            item("보기 모드", #selector(MemoWindowController.togglePreview(_:)), "v", [.command, .shift]),
+            .separator(),
             item("글꼴…", #selector(AppDelegate.showFontPanel(_:)), "t"),
             .separator(),
             item("글자 크게", #selector(AppDelegate.enlargeText(_:)), "+"),

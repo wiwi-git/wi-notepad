@@ -1,11 +1,14 @@
 import AppKit
 import NotepadCore
 
-/// 메모 창 하나: 글 입력 영역과 아래쪽 줄·칸 표시.
+/// 메모 창 하나: 글 입력 영역(또는 보기 모드 화면)과 아래쪽 줄·칸 표시.
 final class MemoWindowController: NSWindowController {
     let textView: MemoTextView
     private let scrollView = NSScrollView()
     private let positionLabel = NSTextField(labelWithString: "")
+    private let previewButton = NSButton(title: "보기 모드", target: nil, action: #selector(togglePreview(_:)))
+    /// 보기 모드일 때만 있다.
+    private(set) var preview: PreviewView?
     private let highlighter: CodeHighlighter
     private let locateCursor = LocateCursor()
 
@@ -52,6 +55,7 @@ final class MemoWindowController: NSWindowController {
         if let memoDocument { textView.lineEnding = memoDocument.format.lineEnding }
         textView.setSelectedRange(NSRange(location: 0, length: 0))
         highlighter.textDidChange()
+        refreshPreview()
         updatePosition()
     }
 
@@ -68,10 +72,16 @@ final class MemoWindowController: NSWindowController {
         positionLabel.textColor = .secondaryLabelColor
         positionLabel.setAccessibilityIdentifier("cursorPosition")
 
+        previewButton.target = self
+        previewButton.isBordered = false
+        previewButton.font = .systemFont(ofSize: 11)
+        previewButton.contentTintColor = .secondaryLabelColor
+        previewButton.toolTip = "마크다운·HTML 보기 (⇧⌘V)"
+
         let separator = NSBox()
         separator.boxType = .separator
-        let content = NSView()
-        for view in [scrollView, separator, positionLabel] {
+        let content = FileDropView()
+        for view in [scrollView, separator, previewButton, positionLabel] {
             view.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(view)
         }
@@ -82,6 +92,8 @@ final class MemoWindowController: NSWindowController {
             separator.topAnchor.constraint(equalTo: scrollView.bottomAnchor),
             separator.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             separator.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            previewButton.centerYAnchor.constraint(equalTo: positionLabel.centerYAnchor),
+            previewButton.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 14),
             positionLabel.topAnchor.constraint(equalTo: separator.bottomAnchor, constant: 4),
             positionLabel.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -5),
             positionLabel.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -14),
@@ -97,10 +109,47 @@ final class MemoWindowController: NSWindowController {
         textView.typingAttributes = appearance.textAttributes
         textView.setWrapsLines(appearance.current.wrapsLines, in: scrollView)
         highlighter.refreshVisibleArea()
+        updatePreviewZoom()
     }
 
     @objc private func visibleAreaDidChange() {
         highlighter.refreshVisibleArea()
+    }
+
+    // MARK: - 보기 모드
+
+    @objc func togglePreview(_ sender: Any?) {
+        if let preview {
+            preview.removeFromSuperview()
+            self.preview = nil
+            window?.makeFirstResponder(textView)
+        } else {
+            let preview = PreviewView()
+            preview.translatesAutoresizingMaskIntoConstraints = false
+            scrollView.superview?.addSubview(preview)
+            NSLayoutConstraint.activate([
+                preview.topAnchor.constraint(equalTo: scrollView.topAnchor),
+                preview.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor),
+                preview.leadingAnchor.constraint(equalTo: scrollView.leadingAnchor),
+                preview.trailingAnchor.constraint(equalTo: scrollView.trailingAnchor),
+            ])
+            self.preview = preview
+            refreshPreview()
+            updatePreviewZoom()
+            window?.makeFirstResponder(preview)
+        }
+        scrollView.isHidden = preview != nil
+        positionLabel.isHidden = preview != nil
+        previewButton.title = preview == nil ? "보기 모드" : "편집으로 돌아가기"
+    }
+
+    private func refreshPreview() {
+        preview?.show(textView.string, fileName: memoDocument?.fileURL?.lastPathComponent)
+    }
+
+    /// 글자 크기 조절이 보기 모드에도 같은 비율로 적용된다.
+    private func updatePreviewZoom() {
+        preview?.pageZoom = AppearanceController.shared.current.fontSize / Appearance.defaultFontSize
     }
 
     private func updatePosition() {
@@ -113,6 +162,8 @@ extension MemoWindowController: NSTextViewDelegate {
     func textDidChange(_ notification: Notification) {
         highlighter.textDidChange()
         updatePosition()
+        // 보기 모드에서도 실행 취소로 글이 바뀔 수 있다.
+        refreshPreview()
         // 새 메모를 쓰다가 모두 지우면 저장 안 한 변경 표시도 없앤다.
         if let memoDocument { setDocumentEdited(memoDocument.isDocumentEdited) }
     }
@@ -129,5 +180,12 @@ extension MemoWindowController: NSTextViewDelegate {
 extension MemoWindowController: NSWindowDelegate {
     func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? {
         memoDocument?.undoManager
+    }
+}
+
+extension MemoWindowController: NSMenuItemValidation {
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(togglePreview(_:)) { menuItem.state = preview == nil ? .off : .on }
+        return true
     }
 }

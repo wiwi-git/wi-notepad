@@ -89,6 +89,38 @@ final class MemoTextView: NSTextView {
         return true
     }
 
+    // MARK: - 파일 끌어다 놓기
+
+    // 기본 동작은 파일 경로를 글로 넣는 것이라, 파일일 때만 가로채 메모로 연다. 글자를 끄는 것은 그대로 둔다.
+    override var acceptableDragTypes: [NSPasteboard.PasteboardType] {
+        let types = super.acceptableDragTypes
+        return types.contains(.fileURL) ? types : types + [.fileURL]
+    }
+
+    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        FileDrop.files(in: sender).isEmpty ? super.draggingEntered(sender) : .copy
+    }
+
+    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        FileDrop.files(in: sender).isEmpty ? super.draggingUpdated(sender) : .copy
+    }
+
+    override func prepareForDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        FileDrop.files(in: sender).isEmpty ? super.prepareForDragOperation(sender) : true
+    }
+
+    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        let files = FileDrop.files(in: sender)
+        guard !files.isEmpty else { return super.performDragOperation(sender) }
+        FileDrop.open(files, droppedOn: window)
+        return true
+    }
+
+    override func concludeDragOperation(_ sender: (any NSDraggingInfo)?) {
+        if let sender, !FileDrop.files(in: sender).isEmpty { return }
+        super.concludeDragOperation(sender)
+    }
+
     // MARK: - 글꼴
 
     /// 글꼴 창에서 고른 글꼴은 이 메모만이 아니라 모든 메모에 적용한다.

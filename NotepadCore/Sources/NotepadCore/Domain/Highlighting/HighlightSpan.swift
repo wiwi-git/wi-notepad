@@ -1,6 +1,6 @@
 /// 색칠할 구간 하나. 위치는 UTF-16 단위.
 public struct HighlightSpan: Equatable, Sendable {
-    public enum Kind: CaseIterable, Sendable {
+    public enum Kind: String, CaseIterable, Sendable {
         case fence
         case keyword
         case string
