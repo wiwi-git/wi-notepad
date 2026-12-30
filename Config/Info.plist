@@ -47,6 +47,116 @@
 			<key>NSDocumentClass</key>
 			<string>MemoDocument</string>
 		</dict>
+		<!-- 맥이 텍스트로 알지 못하는 확장자. "다음으로 열기"에는 여기 적은 것만 나오고, 와일드카드는 통하지 않는다. -->
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>코드·설정 파일</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>conf</string>
+				<string>cnf</string>
+				<string>config</string>
+				<string>env</string>
+				<string>properties</string>
+				<string>inf</string>
+				<string>reg</string>
+				<string>plist</string>
+				<string>lock</string>
+				<string>list</string>
+				<string>rules</string>
+				<string>desktop</string>
+				<string>service</string>
+				<string>timer</string>
+				<string>socket</string>
+				<string>bat</string>
+				<string>cmd</string>
+				<string>ps1</string>
+				<string>psm1</string>
+				<string>vbs</string>
+				<string>fish</string>
+				<string>awk</string>
+				<string>ts</string>
+				<string>mts</string>
+				<string>cts</string>
+				<string>jsx</string>
+				<string>mjs</string>
+				<string>cjs</string>
+				<string>vue</string>
+				<string>svelte</string>
+				<string>astro</string>
+				<string>scss</string>
+				<string>sass</string>
+				<string>less</string>
+				<string>kt</string>
+				<string>kts</string>
+				<string>go</string>
+				<string>rs</string>
+				<string>cs</string>
+				<string>fs</string>
+				<string>vb</string>
+				<string>dart</string>
+				<string>lua</string>
+				<string>scala</string>
+				<string>groovy</string>
+				<string>gradle</string>
+				<string>r</string>
+				<string>jl</string>
+				<string>ex</string>
+				<string>exs</string>
+				<string>erl</string>
+				<string>hs</string>
+				<string>clj</string>
+				<string>zig</string>
+				<string>nim</string>
+				<string>proto</string>
+				<string>graphql</string>
+				<string>gql</string>
+				<string>tf</string>
+				<string>hcl</string>
+				<string>cmake</string>
+				<string>mk</string>
+				<string>sln</string>
+				<string>csproj</string>
+				<string>tex</string>
+				<string>bib</string>
+				<string>rst</string>
+				<string>adoc</string>
+				<string>org</string>
+				<string>ipynb</string>
+				<string>jsonl</string>
+				<string>ndjson</string>
+				<string>json5</string>
+				<string>jsonc</string>
+				<string>geojson</string>
+				<string>srt</string>
+				<string>smi</string>
+				<string>vtt</string>
+				<string>ass</string>
+				<string>url</string>
+				<string>webloc</string>
+			</array>
+			<key>NSDocumentClass</key>
+			<string>MemoDocument</string>
+		</dict>
+		<!-- .bashrc, Dockerfile처럼 확장자가 없는 파일 -->
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>확장자 없는 파일</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>NSDocumentClass</key>
+			<string>MemoDocument</string>
+		</dict>
 	</array>
 </dict>
 </plist>

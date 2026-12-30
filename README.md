@@ -33,6 +33,7 @@ Java, Kotlin, JavaScript, TypeScript, SQL, Python, Bash, JSON, HTML, CSS, Swift,
 - `NotepadCore/`: 유즈케이스와 도메인. AppKit을 쓰지 않는다. RTF에서 글을 꺼내는 `RichTextFile`만 모듈을 나눠 AppKit을 쓴다
 
 새 언어는 `LexicalRules+Languages.swift`에 규칙을 만들고 `Language.swift`에 이름을 추가한다.
+Finder의 "다음으로 열기"에 확장자를 더하려면 `Config/Info.plist`의 `CFBundleTypeExtensions`에 적는다.
 새 기능은 `UseCases/`에 타입을 만들고 `App/`에서 호출한다.
 
 ## 테스트와 빌드
