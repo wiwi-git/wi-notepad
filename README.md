@@ -5,6 +5,7 @@
 - 이전 메모를 불러오지 않고, `⌘S`를 눌러야만 저장한다
 - 옛 한글 파일(CP949)을 열 수 있고, 기존 파일의 인코딩과 줄바꿈을 유지한다
 - 파일을 창에 끌어다 놓으면 메모로 연다
+- RTF 파일은 서식을 뺀 글만 새 메모로 연다. 원본 파일은 바꾸지 않는다
 - `⇧⌘V`로 마크다운·HTML을 꾸며진 모습으로 본다. 스크립트와 외부 접속은 막는다([이유](docs/adr/0002-network-entitlement-for-preview.md))
 - 백틱 세 개로 감싼 코드 블록을 언어에 맞게 색칠한다(화면에만)
 
@@ -29,7 +30,7 @@ Java, Kotlin, JavaScript, TypeScript, SQL, Python, Bash, JSON, HTML, CSS, Swift,
 화면 → 유즈케이스 → 도메인 한쪽으로만 의존한다([결정 기록](docs/adr/0001-use-cases-without-appkit.md)).
 
 - `App/`: 창, 메뉴, 설정 저장 (AppKit)
-- `NotepadCore/`: 유즈케이스와 도메인. AppKit을 쓰지 않는다
+- `NotepadCore/`: 유즈케이스와 도메인. AppKit을 쓰지 않는다. RTF에서 글을 꺼내는 `RichTextFile`만 모듈을 나눠 AppKit을 쓴다
 
 새 언어는 `LexicalRules+Languages.swift`에 규칙을 만들고 `Language.swift`에 이름을 추가한다.
 새 기능은 `UseCases/`에 타입을 만들고 `App/`에서 호출한다.

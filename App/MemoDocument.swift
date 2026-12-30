@@ -45,6 +45,11 @@ final class MemoDocument: NSDocument {
                 NSLocalizedRecoverySuggestionErrorKey: "UTF-8, UTF-16, CP949로 저장된 텍스트 파일을 열 수 있습니다.",
             ])
         }
+        fill(with: memo)
+    }
+
+    /// 글 전체를 바꾼다. 실행 취소로 되돌릴 수 없다.
+    func fill(with memo: Memo) {
         format = memo.format
         textStorage.setAttributedString(
             NSAttributedString(string: memo.text, attributes: AppearanceController.shared.textAttributes)
