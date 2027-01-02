@@ -12,6 +12,7 @@ final class MemoWindowController: NSWindowController {
     private(set) var preview: PreviewView?
     private let highlighter: CodeHighlighter
     private let locateCursor = LocateCursor()
+    private let prepareReading = PrepareReading()
 
     private var memoDocument: MemoDocument? { document as? MemoDocument }
 
@@ -181,7 +182,20 @@ final class MemoWindowController: NSWindowController {
     }
 
     @objc func readAloud(_ sender: Any?) {
-        ReadAloudController.shared.read(selectedText ?? textView.string, from: window)
+        ReadAloudController.shared.read(prepareReading(selectedText ?? textView.string), from: window)
+    }
+
+    @objc func readAloudFromCursor(_ sender: Any?) {
+        readAloud(from: textView.selectedRange().location)
+    }
+
+    /// 오른쪽 클릭 메뉴에서 부른다. 누른 글자의 위치는 메뉴 항목의 tag에 있다.
+    @objc private func readAloudFromClick(_ sender: NSMenuItem) {
+        readAloud(from: sender.tag)
+    }
+
+    private func readAloud(from offset: Int) {
+        ReadAloudController.shared.read(prepareReading(textView.string, from: offset), from: window)
     }
 
     /// 이 창의 메모를 읽는 중이면 멈추고, 아니면 읽기 시작한다.
@@ -224,6 +238,15 @@ extension MemoWindowController: NSTextViewDelegate {
         updatePosition()
     }
 
+    func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
+        let item = NSMenuItem(title: "여기부터 읽어 주기", action: #selector(readAloudFromClick(_:)), keyEquivalent: "")
+        item.target = self
+        item.tag = charIndex
+        menu.insertItem(item, at: 0)
+        menu.insertItem(.separator(), at: 1)
+        return menu
+    }
+
     func undoManager(for view: NSTextView) -> UndoManager? {
         memoDocument?.undoManager
     }
@@ -244,7 +267,14 @@ extension MemoWindowController: NSMenuItemValidation {
         if menuItem.action == #selector(togglePreview(_:)) { menuItem.state = preview == nil ? .off : .on }
         if menuItem.action == #selector(readAloud(_:)) {
             menuItem.title = selectedText == nil ? "메모 읽어 주기" : "선택 부분 읽어 주기"
-            return textView.string.isEmpty == false
+            return !textView.string.isEmpty
+        }
+        // 보기 모드에서는 커서가 보이지 않는다.
+        if menuItem.action == #selector(readAloudFromCursor(_:)) {
+            return preview == nil && !prepareReading(textView.string, from: textView.selectedRange().location).isEmpty
+        }
+        if menuItem.action == #selector(readAloudFromClick(_:)) {
+            return !prepareReading(textView.string, from: menuItem.tag).isEmpty
         }
         return true
     }

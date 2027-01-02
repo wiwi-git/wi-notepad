@@ -85,6 +85,7 @@ final class MainMenu {
     private func readingMenu() -> NSMenu {
         menu("읽어 주기", [
             item("메모 읽어 주기", #selector(MemoWindowController.readAloud(_:)), "r", [.command, .shift]),
+            item("커서부터 읽어 주기", #selector(MemoWindowController.readAloudFromCursor(_:)), "r", [.command, .option]),
             item("읽기 정지", #selector(AppDelegate.stopReading(_:)), "."),
             .separator(),
             submenu(readingMenus.voiceMenu),

@@ -15,6 +15,22 @@ struct ReadingTests {
         #expect(PrepareReading()(text) == expected)
     }
 
+    @Test("정한 위치부터 읽고, 낱말 가운데면 낱말 처음부터 읽는다", arguments: [
+        (0, ["가나 다라", "마바"]), (1, ["가나 다라", "마바"]), (2, [" 다라", "마바"]),
+        (3, ["다라", "마바"]), (4, ["다라", "마바"]), (5, ["마바"]), (7, ["마바"]),
+        (8, []), (99, []), (-1, ["가나 다라", "마바"]),
+    ] as [(Int, [String])])
+    func startsFromOffset(offset: Int, expected: [String]) {
+        #expect(PrepareReading()("가나 다라\n마바", from: offset) == expected)
+    }
+
+    @Test("글자 하나가 여러 단위여도 글자를 쪼개지 않는다")
+    func keepsCharactersWhole() {
+        // "👨‍👩‍👧"는 UTF-16으로 8단위, \r\n은 2단위다.
+        #expect(PrepareReading()("a 👨‍👩‍👧x b", from: 5) == ["👨‍👩‍👧x b"])
+        #expect(PrepareReading()("a\r\nb", from: 3) == ["b"])
+    }
+
     @Test("고르지 않았으면 품질이 가장 좋은 음성, 같으면 유나를 쓴다")
     func picksDefaultVoice() {
         #expect(ReadingSettings.default.voice(from: [eddy, yuna, premium]) == premium)

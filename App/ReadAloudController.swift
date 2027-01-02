@@ -19,7 +19,6 @@ final class ReadAloudController: NSObject {
     }
 
     private let synthesizer = AVSpeechSynthesizer()
-    private let prepareReading = PrepareReading()
     private let changeReading: ChangeReading
     private var session: Session? {
         didSet {
@@ -50,9 +49,8 @@ final class ReadAloudController: NSObject {
         return owner === window
     }
 
-    func read(_ text: String, from window: NSWindow?) {
+    func read(_ lines: [String], from window: NSWindow?) {
         stop()
-        let lines = prepareReading(text)
         guard !lines.isEmpty, !installedVoices.isEmpty else {
             NSSound.beep()
             return
