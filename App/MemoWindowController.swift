@@ -181,12 +181,24 @@ final class MemoWindowController: NSWindowController {
         return (textView.string as NSString).substring(with: range)
     }
 
-    @objc func readAloud(_ sender: Any?) {
-        ReadAloudController.shared.read(prepareReading(selectedText ?? textView.string), from: window)
+    /// 커서부터 읽을 위치. 커서 뒤에 읽을 글이 없거나 커서가 보이지 않는 보기 모드면 처음부터 읽는다.
+    private var readingStart: Int {
+        let cursor = textView.selectedRange().location
+        guard preview == nil, !prepareReading(textView.string, from: cursor).isEmpty else { return 0 }
+        return cursor
     }
 
-    @objc func readAloudFromCursor(_ sender: Any?) {
-        readAloud(from: textView.selectedRange().location)
+    /// 선택한 부분을 읽고, 선택이 없으면 커서부터 끝까지 읽는다.
+    @objc func readAloud(_ sender: Any?) {
+        if let selectedText {
+            ReadAloudController.shared.read(prepareReading(selectedText), from: window)
+        } else {
+            readAloud(from: readingStart)
+        }
+    }
+
+    @objc func readAloudFromStart(_ sender: Any?) {
+        readAloud(from: 0)
     }
 
     /// 오른쪽 클릭 메뉴에서 부른다. 누른 글자의 위치는 메뉴 항목의 tag에 있다.
@@ -266,13 +278,14 @@ extension MemoWindowController: NSMenuItemValidation {
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         if menuItem.action == #selector(togglePreview(_:)) { menuItem.state = preview == nil ? .off : .on }
         if menuItem.action == #selector(readAloud(_:)) {
-            menuItem.title = selectedText == nil ? "메모 읽어 주기" : "선택 부분 읽어 주기"
+            if selectedText != nil {
+                menuItem.title = "선택 부분 읽어 주기"
+            } else {
+                menuItem.title = readingStart == 0 ? "메모 읽어 주기" : "커서부터 읽어 주기"
+            }
             return !textView.string.isEmpty
         }
-        // 보기 모드에서는 커서가 보이지 않는다.
-        if menuItem.action == #selector(readAloudFromCursor(_:)) {
-            return preview == nil && !prepareReading(textView.string, from: textView.selectedRange().location).isEmpty
-        }
+        if menuItem.action == #selector(readAloudFromStart(_:)) { return !textView.string.isEmpty }
         if menuItem.action == #selector(readAloudFromClick(_:)) {
             return !prepareReading(textView.string, from: menuItem.tag).isEmpty
         }
