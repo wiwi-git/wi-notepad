@@ -1,10 +1,14 @@
 import NotepadCore
 import Testing
 
-private final class MemorySettings: SettingsStore {
+final class MemorySettings: SettingsStore {
     var appearance: Appearance?
     func loadAppearance() -> Appearance? { appearance }
     func saveAppearance(_ appearance: Appearance) { self.appearance = appearance }
+
+    var reading: ReadingSettings?
+    func loadReading() -> ReadingSettings? { reading }
+    func saveReading(_ settings: ReadingSettings) { reading = settings }
 }
 
 @Suite("커서 위치와 모습")

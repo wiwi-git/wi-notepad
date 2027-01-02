@@ -35,6 +35,8 @@ struct UserDefaultsSettings: SettingsStore {
         static let fontName = "fontName"
         static let fontSize = "fontSize"
         static let wrapsLines = "wrapsLines"
+        static let voiceID = "readingVoice"
+        static let speed = "readingSpeed"
     }
 
     private let defaults = UserDefaults.standard
@@ -52,5 +54,15 @@ struct UserDefaultsSettings: SettingsStore {
         defaults.set(appearance.fontName, forKey: Key.fontName)
         defaults.set(appearance.fontSize, forKey: Key.fontSize)
         defaults.set(appearance.wrapsLines, forKey: Key.wrapsLines)
+    }
+
+    func loadReading() -> ReadingSettings? {
+        guard let speed = defaults.string(forKey: Key.speed).flatMap(ReadingSettings.Speed.init) else { return nil }
+        return ReadingSettings(voiceID: defaults.string(forKey: Key.voiceID), speed: speed)
+    }
+
+    func saveReading(_ settings: ReadingSettings) {
+        defaults.set(settings.voiceID, forKey: Key.voiceID)
+        defaults.set(settings.speed.rawValue, forKey: Key.speed)
     }
 }

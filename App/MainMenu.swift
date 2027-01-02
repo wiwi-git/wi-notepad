@@ -1,10 +1,13 @@
 import AppKit
 
 /// 코드로 만드는 한국어 메뉴.
+@MainActor
 final class MainMenu {
+    private let readingMenus = ReadingMenus()
+
     func install() {
         let main = NSMenu()
-        for menu in [appMenu(), fileMenu(), editMenu(), viewMenu(), windowMenu()] {
+        for menu in [appMenu(), fileMenu(), editMenu(), viewMenu(), readingMenu(), windowMenu()] {
             let item = NSMenuItem(title: menu.title, action: nil, keyEquivalent: "")
             item.submenu = menu
             main.addItem(item)
@@ -76,6 +79,16 @@ final class MainMenu {
             item("기본 크기", #selector(AppDelegate.resetTextSize(_:)), "0"),
             .separator(),
             item("자동 줄바꿈", #selector(AppDelegate.toggleWrapping(_:))),
+        ])
+    }
+
+    private func readingMenu() -> NSMenu {
+        menu("읽어 주기", [
+            item("메모 읽어 주기", #selector(MemoWindowController.readAloud(_:)), "r", [.command, .shift]),
+            item("읽기 정지", #selector(AppDelegate.stopReading(_:)), "."),
+            .separator(),
+            submenu(readingMenus.voiceMenu),
+            submenu(readingMenus.speedMenu),
         ])
     }
 

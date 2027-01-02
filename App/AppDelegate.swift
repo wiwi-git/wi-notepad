@@ -1,5 +1,6 @@
 import AppKit
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let mainMenu = MainMenu()
 
@@ -23,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func shrinkText(_ sender: Any?) { AppearanceController.shared.apply(.shrink) }
     @objc func resetTextSize(_ sender: Any?) { AppearanceController.shared.apply(.resetSize) }
     @objc func toggleWrapping(_ sender: Any?) { AppearanceController.shared.apply(.toggleWrapping) }
+    @objc func stopReading(_ sender: Any?) { ReadAloudController.shared.stop() }
 }
 
 extension AppDelegate: NSMenuItemValidation {
@@ -30,6 +32,7 @@ extension AppDelegate: NSMenuItemValidation {
         if menuItem.action == #selector(toggleWrapping(_:)) {
             menuItem.state = AppearanceController.shared.current.wrapsLines ? .on : .off
         }
+        if menuItem.action == #selector(stopReading(_:)) { return ReadAloudController.shared.isReading }
         return true
     }
 }

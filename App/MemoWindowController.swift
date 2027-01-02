@@ -6,7 +6,8 @@ final class MemoWindowController: NSWindowController {
     let textView: MemoTextView
     private let scrollView = NSScrollView()
     private let positionLabel = NSTextField(labelWithString: "")
-    private let previewButton = NSButton(title: "보기 모드", target: nil, action: #selector(togglePreview(_:)))
+    private let previewButton = NSButton()
+    private let readButton = NSButton()
     /// 보기 모드일 때만 있다.
     private(set) var preview: PreviewView?
     private let highlighter: CodeHighlighter
@@ -40,6 +41,7 @@ final class MemoWindowController: NSWindowController {
 
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(applyAppearance), name: AppearanceController.didChange, object: nil)
+        center.addObserver(self, selector: #selector(updateReadButton), name: ReadAloudController.didChange, object: nil)
         scrollView.contentView.postsBoundsChangedNotifications = true
         scrollView.contentView.postsFrameChangedNotifications = true
         for name in [NSView.boundsDidChangeNotification, NSView.frameDidChangeNotification] {
@@ -57,6 +59,7 @@ final class MemoWindowController: NSWindowController {
         highlighter.textDidChange()
         refreshPreview()
         updatePosition()
+        updateReadButton()
     }
 
     override func setDocumentEdited(_ dirtyFlag: Bool) {
@@ -72,16 +75,22 @@ final class MemoWindowController: NSWindowController {
         positionLabel.textColor = .secondaryLabelColor
         positionLabel.setAccessibilityIdentifier("cursorPosition")
 
-        previewButton.target = self
-        previewButton.isBordered = false
-        previewButton.font = .systemFont(ofSize: 11)
-        previewButton.contentTintColor = .secondaryLabelColor
-        previewButton.toolTip = "마크다운·HTML 보기 (⇧⌘V)"
+        previewButton.action = #selector(togglePreview(_:))
+        readButton.action = #selector(toggleReading(_:))
+        for button in [previewButton, readButton] {
+            button.target = self
+            button.isBordered = false
+            button.imagePosition = .imageOnly
+            button.contentTintColor = .secondaryLabelColor
+            button.widthAnchor.constraint(equalToConstant: 24).isActive = true
+        }
+        updatePreviewButton()
+        updateReadButton()
 
         let separator = NSBox()
         separator.boxType = .separator
         let content = FileDropView()
-        for view in [scrollView, separator, previewButton, positionLabel] {
+        for view in [scrollView, separator, previewButton, readButton, positionLabel] {
             view.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(view)
         }
@@ -93,7 +102,9 @@ final class MemoWindowController: NSWindowController {
             separator.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             separator.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             previewButton.centerYAnchor.constraint(equalTo: positionLabel.centerYAnchor),
-            previewButton.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 14),
+            previewButton.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 10),
+            readButton.centerYAnchor.constraint(equalTo: positionLabel.centerYAnchor),
+            readButton.leadingAnchor.constraint(equalTo: previewButton.trailingAnchor, constant: 6),
             positionLabel.topAnchor.constraint(equalTo: separator.bottomAnchor, constant: 4),
             positionLabel.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -5),
             positionLabel.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -14),
@@ -140,7 +151,15 @@ final class MemoWindowController: NSWindowController {
         }
         scrollView.isHidden = preview != nil
         positionLabel.isHidden = preview != nil
-        previewButton.title = preview == nil ? "보기 모드" : "편집으로 돌아가기"
+        updatePreviewButton()
+    }
+
+    private func updatePreviewButton() {
+        if preview == nil {
+            previewButton.show(symbol: "eye", label: "보기 모드", shortcut: "⇧⌘V")
+        } else {
+            previewButton.show(symbol: "pencil", label: "편집으로 돌아가기", shortcut: "⇧⌘V")
+        }
     }
 
     private func refreshPreview() {
@@ -150,6 +169,38 @@ final class MemoWindowController: NSWindowController {
     /// 글자 크기 조절이 보기 모드에도 같은 비율로 적용된다.
     private func updatePreviewZoom() {
         preview?.pageZoom = AppearanceController.shared.current.fontSize / Appearance.defaultFontSize
+    }
+
+    // MARK: - 읽어 주기
+
+    /// 보기 모드에서는 편집 화면의 선택이 보이지 않으므로 메모 전체를 읽는다.
+    private var selectedText: String? {
+        let range = textView.selectedRange()
+        guard preview == nil, range.length > 0 else { return nil }
+        return (textView.string as NSString).substring(with: range)
+    }
+
+    @objc func readAloud(_ sender: Any?) {
+        ReadAloudController.shared.read(selectedText ?? textView.string, from: window)
+    }
+
+    /// 이 창의 메모를 읽는 중이면 멈추고, 아니면 읽기 시작한다.
+    @objc private func toggleReading(_ sender: Any?) {
+        if ReadAloudController.shared.isReading(from: window) {
+            ReadAloudController.shared.stop()
+        } else {
+            readAloud(sender)
+        }
+    }
+
+    @objc private func updateReadButton() {
+        let isReading = ReadAloudController.shared.isReading(from: window)
+        if isReading {
+            readButton.show(symbol: "stop.fill", label: "읽기 정지", shortcut: "⌘.")
+        } else {
+            readButton.show(symbol: "play.fill", label: "읽어 주기", shortcut: "⇧⌘R")
+        }
+        readButton.isEnabled = isReading || !textView.string.isEmpty
     }
 
     private func updatePosition() {
@@ -162,6 +213,7 @@ extension MemoWindowController: NSTextViewDelegate {
     func textDidChange(_ notification: Notification) {
         highlighter.textDidChange()
         updatePosition()
+        updateReadButton()
         // 보기 모드에서도 실행 취소로 글이 바뀔 수 있다.
         refreshPreview()
         // 새 메모를 쓰다가 모두 지우면 저장 안 한 변경 표시도 없앤다.
@@ -178,6 +230,10 @@ extension MemoWindowController: NSTextViewDelegate {
 }
 
 extension MemoWindowController: NSWindowDelegate {
+    func windowWillClose(_ notification: Notification) {
+        if let window { ReadAloudController.shared.windowWillClose(window) }
+    }
+
     func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? {
         memoDocument?.undoManager
     }
@@ -186,6 +242,19 @@ extension MemoWindowController: NSWindowDelegate {
 extension MemoWindowController: NSMenuItemValidation {
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         if menuItem.action == #selector(togglePreview(_:)) { menuItem.state = preview == nil ? .off : .on }
+        if menuItem.action == #selector(readAloud(_:)) {
+            menuItem.title = selectedText == nil ? "메모 읽어 주기" : "선택 부분 읽어 주기"
+            return textView.string.isEmpty == false
+        }
         return true
+    }
+}
+
+private extension NSButton {
+    func show(symbol: String, label: String, shortcut: String) {
+        image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)?
+            .withSymbolConfiguration(.init(pointSize: 12, weight: .regular))
+        toolTip = "\(label) (\(shortcut))"
+        setAccessibilityLabel(label)
     }
 }
